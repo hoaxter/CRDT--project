@@ -1,16 +1,17 @@
 {
   "name": "crdt-distributed-store",
   "version": "1.0.0",
-  "description": "Distributed store with CRDTs and Git history",
+  "description": "Distributed store with CRDTs, MongoDB persistence, Git history, and UDP Multicast sync",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "start:nodeA": "cross-env PORT=3000 NODE_ID=node-A node server.js",
     "start:nodeB": "cross-env PORT=3001 NODE_ID=node-B node server.js",
     "start:nodeC": "cross-env PORT=3002 NODE_ID=node-C node server.js",
-    "sync": "node scripts/trigger-sync.js"
+    "sync": "node scripts/trigger-sync.js",
+    "client": "node example-client.js"
   },
-  "keywords": [],
+  "keywords": ["crdt", "distributed", "conflict-free"],
   "author": "",
   "license": "ISC",
   "dependencies": {

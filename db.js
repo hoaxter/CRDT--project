@@ -19,20 +19,30 @@ class DB {
             let record = await StateModel.findOne({ nodeId: this.nodeId });
             if (record && record.state) {
                 console.log(`Loading state for node ${this.nodeId} from DB...`);
-                // Hydrate CRDTs
-                if (record.state.gset) this.gset.merge({ data: new Set(record.state.gset) });
-                if (record.state.counter) this.counter.merge(record.state.counter);
-                if (record.state.map) this.map.merge(record.state.map);
+                // Hydrate CRDTs from stored state
+                if (record.state.gset) {
+                    this.gset.merge(record.state.gset); // GSet.merge handles Array input
+                }
+                if (record.state.counter) {
+                    this.counter.merge(record.state.counter); // Handles {P,N} format
+                }
+                if (record.state.map) {
+                    this.map.merge(record.state.map); // ORMap.merge handles plain object
+                }
             } else {
                 console.log(`No existing state for node ${this.nodeId}, starting fresh.`);
             }
+        } catch (e) {
+            console.warn('DB Init - could not load from MongoDB:', e.message);
+            console.log('Starting with empty state.');
+        }
 
-            // Initialize Git history tracking
+        // Initialize Git history tracking
+        try {
             this.gitHistory = new GitHistory(this.nodeId);
             await this.gitHistory.init();
-
         } catch (e) {
-            console.error('DB Init Error:', e);
+            console.warn('Git history init failed:', e.message);
         }
     }
 
@@ -46,8 +56,12 @@ class DB {
                 { state: state, lastUpdated: new Date() },
                 { upsert: true, new: true }
             );
+        } catch (e) {
+            console.warn('MongoDB save failed:', e.message);
+        }
 
-            // Save to Git
+        // Save to Git
+        try {
             if (this.gitHistory) {
                 if (remoteNodeId) {
                     await this.gitHistory.recordMerge(remoteNodeId, state);
@@ -55,16 +69,15 @@ class DB {
                     await this.gitHistory.commitState(state, `Update from ${this.nodeId} at ${new Date().toISOString()}`);
                 }
             }
-
         } catch (e) {
-            console.error('Save Error:', e);
+            console.warn('Git save failed:', e.message);
         }
     }
 
     // Merge incoming state from another replica
     async merge(remoteState) {
         if (remoteState.gset) {
-            this.gset.merge({ data: remoteState.gset });
+            this.gset.merge(remoteState.gset);
         }
         if (remoteState.counter) {
             this.counter.merge(remoteState.counter);
@@ -81,9 +94,9 @@ class DB {
     getState() {
         return {
             nodeId: this.nodeId,
-            gset: Array.from(this.gset.values()), // Convert Set to Array for JSON
-            counter: this.counter.toJSON(),
-            map: this.map.toJSON()
+            gset: this.gset.toJSON(),         // Array
+            counter: this.counter.toJSON(),    // { P: {...}, N: {...} }
+            map: this.map.toJSON()             // { key: { value, tag, timestamp, nodeId } }
         };
     }
 }
