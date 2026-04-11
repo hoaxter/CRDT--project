@@ -5,9 +5,12 @@ const DB = require("./db");
 const { connectDB } = require("./db-mongo");
 const { socket, GROUP, PORT: MULTICAST_PORT } = require("./multicast");
 
+const path = require("path");
+
 const app = express();
 app.use(express.json());
 app.use(cors());
+app.use(express.static(path.join(__dirname, "public")));
 
 // Configuration
 const APP_PORT = process.env.PORT || 3000;

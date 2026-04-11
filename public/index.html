@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRDT Distributed Store</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+    <header>
+        <div class="brand">
+            <h1>⬡ CRDT Store</h1>
+            <span class="badge" id="statusBadge">● Connecting...</span>
+        </div>
+        <div class="controls">
+            <label>Node:</label>
+            <select id="nodeSelect">
+                <option value="http://localhost:3000">Node A — :3000</option>
+                <option value="http://localhost:3001">Node B — :3001</option>
+                <option value="http://localhost:3002">Node C — :3002</option>
+            </select>
+            <button class="btn-sync" onclick="forceSync()">⟳ Sync All</button>
+        </div>
+    </header>
+
+    <main>
+        <!-- G-Set -->
+        <div class="card">
+            <h2>📦 G-Set <small>Grow-Only Set</small></h2>
+            <form onsubmit="addGSet(event)" class="form-row">
+                <input type="text" id="gsetInput" placeholder="Add a value..." required>
+                <button type="submit" class="btn">Add</button>
+            </form>
+            <div class="items" id="gsetItems"><em class="muted">Empty</em></div>
+        </div>
+
+        <!-- Counter -->
+        <div class="card">
+            <h2>🔢 PN-Counter <small>Inc / Dec</small></h2>
+            <div class="counter-box">
+                <span class="counter-val" id="counterVal">0</span>
+            </div>
+            <div class="form-row">
+                <input type="number" id="counterAmt" value="1" min="1">
+                <button class="btn btn-red" onclick="decCounter()">− Dec</button>
+                <button class="btn btn-green" onclick="incCounter()">+ Inc</button>
+            </div>
+        </div>
+
+        <!-- OR-Map -->
+        <div class="card">
+            <h2>🗂️ OR-Map <small>Lamport Timestamps</small></h2>
+            <form onsubmit="setMap(event)" class="form-row">
+                <input type="text" id="mapKey" placeholder="Key" required>
+                <input type="text" id="mapVal" placeholder="Value" required>
+                <button type="submit" class="btn">Set</button>
+            </form>
+            <div class="items" id="mapItems"><em class="muted">Empty</em></div>
+        </div>
+
+        <!-- Raw State -->
+        <div class="card full">
+            <h2>📡 Raw State <button class="btn-small" onclick="refreshState()">Refresh</button></h2>
+            <pre id="rawState">Loading...</pre>
+        </div>
+    </main>
+
+    <script src="/app.js"></script>
+</body>
+</html>
