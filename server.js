@@ -12,11 +12,18 @@ app.use(express.json());
 app.use(cors());
 app.use(express.static(path.join(__dirname, "public")));
 
+// ─── Conflict Resolver ───────────────────────────────────────────────────
+const { router: conflictRouter, recordPeerState } = require("./conflict-resolver");
+app.use("/conflict", conflictRouter);
+
+// ❌ REMOVED broken top-level call
+// recordPeerState('nodeA', incomingState);
+
 // Configuration
 const APP_PORT = process.env.PORT || 3000;
 const ID = process.env.NODE_ID || `node-${APP_PORT}`;
 
-// Create DB instance (wraps GSet, PNCounter, ORMap + MongoDB + Git)
+// Create DB instance
 const db = new DB(ID);
 
 // ─── Broadcast CRDT state via UDP multicast ──────────────────────────────
@@ -33,9 +40,15 @@ function broadcast() {
 socket.on("message", async (msg, rinfo) => {
     try {
         const remoteState = JSON.parse(msg.toString());
-        if (remoteState.nodeId === ID) return; // Ignore our own broadcasts
+
+        // Ignore our own broadcasts
+        if (remoteState.nodeId === ID) return;
 
         console.log(`[Multicast] Received state from ${remoteState.nodeId}`);
+
+        // ✅ FIX: Record peer state dynamically
+        recordPeerState(remoteState.nodeId, remoteState);
+
         await db.merge(remoteState);
     } catch (e) {
         console.error("Message parse error:", e.message);
@@ -120,20 +133,26 @@ app.get("/state", (req, res) => {
     res.json(db.getState());
 });
 
-// ─── Sync Endpoint (for trigger-sync.js and shell scripts) ───────────────
+// ─── Sync Endpoint ───────────────────────────────────────────────────────
 app.post("/sync", async (req, res) => {
     try {
         const remoteState = req.body;
+
         if (!remoteState || !remoteState.nodeId) {
             return res.status(400).json({ error: "Invalid state: missing nodeId" });
         }
+
         if (remoteState.nodeId === ID) {
             return res.json({ message: "Skipped self-sync", state: db.getState() });
         }
 
         console.log(`[HTTP Sync] Merging state from ${remoteState.nodeId}`);
+
+        // ✅ FIX: Record peer state here too
+        recordPeerState(remoteState.nodeId, remoteState);
+
         await db.merge(remoteState);
-        broadcast(); // Re-broadcast the merged state
+        broadcast();
 
         res.json({ success: true, state: db.getState() });
     } catch (e) {
@@ -144,13 +163,10 @@ app.post("/sync", async (req, res) => {
 
 // ─── Startup ─────────────────────────────────────────────────────────────
 async function start() {
-    // Connect to MongoDB
     await connectDB();
-
-    // Initialize DB (load state from MongoDB + init Git history)
     await db.init();
 
-    // Auto-broadcast state every 5 seconds
+    // Auto-broadcast every 5 sec
     setInterval(broadcast, 5000);
 
     app.listen(APP_PORT, () => {
@@ -161,7 +177,7 @@ async function start() {
     });
 }
 
-start().catch(err => {
+start().catch((err) => {
     console.error("Failed to start server:", err);
     process.exit(1);
 });

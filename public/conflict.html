@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Node C — Conflict Resolution</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --border: #2e3350;
+    --accent-a: #4f8ef7;
+    --accent-b: #f7a24f;
+    --accent-c: #4ff7a2;
+    --accent-merge: #c84ff7;
+    --danger: #f74f4f;
+    --text: #e8eaf6;
+    --muted: #7b82a6;
+    --radius: 10px;
+    --mono: 'JetBrains Mono', 'Fira Code', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 14px;
+    min-height: 100vh;
+  }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 28px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  header .logo {
+    width: 34px; height: 34px;
+    background: linear-gradient(135deg, var(--accent-c), #1fc97e);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 15px; color: #0f1117;
+  }
+
+  header h1 { font-size: 17px; font-weight: 600; }
+  header .subtitle { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  header .refresh-btn {
+    margin-left: auto;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 7px;
+    padding: 7px 14px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: background 0.15s;
+  }
+  header .refresh-btn:hover { background: var(--border); }
+
+  main { padding: 24px 28px; max-width: 1400px; margin: 0 auto; }
+
+  .status-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 18px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin-bottom: 22px;
+    flex-wrap: wrap;
+  }
+
+  .status-pill {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 12px;
+  }
+  .status-pill .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+  }
+  .dot-a { background: var(--accent-a); box-shadow: 0 0 6px var(--accent-a); }
+  .dot-b { background: var(--accent-b); box-shadow: 0 0 6px var(--accent-b); }
+  .dot-c { background: var(--accent-c); box-shadow: 0 0 6px var(--accent-c); }
+  .dot-none { background: var(--muted); }
+  .status-pill .label { color: var(--muted); }
+  .status-pill .val { font-weight: 600; }
+
+  .grid-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 18px;
+    margin-bottom: 22px;
+  }
+
+  @media (max-width: 900px) { .grid-3 { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .card-header {
+    padding: 12px 16px;
+    display: flex; align-items: center; gap: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .node-badge {
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+  .badge-a { background: rgba(79,142,247,0.15); color: var(--accent-a); border: 1px solid rgba(79,142,247,0.3); }
+  .badge-b { background: rgba(247,162,79,0.15); color: var(--accent-b); border: 1px solid rgba(247,162,79,0.3); }
+  .badge-c { background: rgba(79,247,162,0.15); color: var(--accent-c); border: 1px solid rgba(79,247,162,0.3); }
+
+  .card-timestamp { font-size: 11px; color: var(--muted); margin-left: auto; }
+
+  .card-body { padding: 14px 16px; }
+
+  pre {
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.6;
+    color: #c8d3f5;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 260px;
+    overflow-y: auto;
+  }
+
+  .empty-state {
+    color: var(--muted);
+    font-style: italic;
+    font-size: 13px;
+    padding: 12px 0;
+  }
+
+  /* Actions panel */
+  .actions-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 22px;
+  }
+
+  .actions-panel h2 {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .action-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+
+  @media (max-width: 700px) { .action-grid { grid-template-columns: 1fr 1fr; } }
+
+  .action-btn {
+    padding: 14px 10px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    transition: transform 0.1s, opacity 0.15s;
+    text-align: center;
+  }
+  .action-btn:active { transform: scale(0.97); }
+  .action-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .action-btn .icon { font-size: 22px; }
+  .action-btn .desc { font-size: 11px; font-weight: 400; color: rgba(255,255,255,0.6); line-height: 1.4; }
+
+  .btn-accept-a {
+    background: rgba(79,142,247,0.12);
+    border-color: rgba(79,142,247,0.4);
+    color: var(--accent-a);
+  }
+  .btn-accept-a:hover:not(:disabled) { background: rgba(79,142,247,0.22); }
+
+  .btn-accept-b {
+    background: rgba(247,162,79,0.12);
+    border-color: rgba(247,162,79,0.4);
+    color: var(--accent-b);
+  }
+  .btn-accept-b:hover:not(:disabled) { background: rgba(247,162,79,0.22); }
+
+  .btn-merge {
+    background: rgba(200,79,247,0.12);
+    border-color: rgba(200,79,247,0.4);
+    color: var(--accent-merge);
+  }
+  .btn-merge:hover:not(:disabled) { background: rgba(200,79,247,0.22); }
+
+  .btn-revert {
+    background: rgba(247,79,79,0.12);
+    border-color: rgba(247,79,79,0.4);
+    color: var(--danger);
+  }
+  .btn-revert:hover:not(:disabled) { background: rgba(247,79,79,0.22); }
+
+  /* Result toast */
+  .toast {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    max-width: 380px;
+    font-size: 13px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.25s ease;
+    z-index: 999;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.success { border-left: 3px solid var(--accent-c); }
+  .toast.error   { border-left: 3px solid var(--danger); }
+  .toast .toast-title { font-weight: 700; margin-bottom: 4px; }
+  .toast .toast-body  { color: var(--muted); }
+
+  /* Commits panel */
+  .commits-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .commits-panel h2 {
+    font-size: 14px;
+    font-weight: 600;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .commit-row {
+    display: flex; align-items: center; gap: 14px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .commit-row:last-child { border-bottom: none; }
+
+  .commit-hash {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent-a);
+    background: rgba(79,142,247,0.1);
+    padding: 2px 7px;
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+
+  .commit-msg { flex: 1; }
+  .commit-meta { color: var(--muted); font-size: 11px; flex-shrink: 0; }
+
+  .commit-badge {
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 10px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .cb-latest { background: rgba(79,247,162,0.15); color: var(--accent-c); }
+  .cb-revert { background: rgba(247,79,79,0.15); color: var(--danger); }
+  .cb-resolve { background: rgba(200,79,247,0.15); color: var(--accent-merge); }
+
+  /* Loading spinner */
+  .spinner {
+    width: 18px; height: 18px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent-c);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: inline-block;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(15,17,23,0.7);
+    z-index: 100;
+    align-items: center; justify-content: center;
+    flex-direction: column; gap: 12px;
+    font-size: 15px;
+  }
+  .loading-overlay.active { display: flex; }
+
+  /* diff highlight */
+  .diff-added   { color: #4ff7a2; }
+  .diff-removed { color: #f74f4f; }
+  .diff-same    { color: var(--muted); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">C</div>
+  <div>
+    <h1>Node C — Conflict Resolution</h1>
+    <div class="subtitle">CRDT Distributed Store · Divergence Manager</div>
+  </div>
+  <button class="refresh-btn" onclick="loadData()">⟳ Refresh</button>
+</header>
+
+<main>
+
+  <!-- Status bar -->
+  <div class="status-bar" id="statusBar">
+    <div class="status-pill">
+      <div class="dot dot-a"></div>
+      <span class="label">Node A</span>
+      <span class="val" id="statusA">—</span>
+    </div>
+    <div class="status-pill">
+      <div class="dot dot-b"></div>
+      <span class="label">Node B</span>
+      <span class="val" id="statusB">—</span>
+    </div>
+    <div class="status-pill">
+      <div class="dot dot-c"></div>
+      <span class="label">Node C (local)</span>
+      <span class="val" id="statusC">—</span>
+    </div>
+    <div class="status-pill" style="margin-left:auto">
+      <span class="label">Diverged keys:</span>
+      <span class="val" id="divergedCount" style="color:var(--danger)">—</span>
+    </div>
+  </div>
+
+  <!-- State comparison grid -->
+  <div class="grid-3">
+    <!-- Node A -->
+    <div class="card">
+      <div class="card-header">
+        <span class="node-badge badge-a">NODE A</span>
+        <span id="tsA" class="card-timestamp">no data</span>
+      </div>
+      <div class="card-body">
+        <pre id="stateA"><span class="empty-state">Waiting for sync from Node A…</span></pre>
+      </div>
+    </div>
+
+    <!-- Node B -->
+    <div class="card">
+      <div class="card-header">
+        <span class="node-badge badge-b">NODE B</span>
+        <span id="tsB" class="card-timestamp">no data</span>
+      </div>
+      <div class="card-body">
+        <pre id="stateB"><span class="empty-state">Waiting for sync from Node B…</span></pre>
+      </div>
+    </div>
+
+    <!-- Node C current -->
+    <div class="card">
+      <div class="card-header">
+        <span class="node-badge badge-c">NODE C (current)</span>
+      </div>
+      <div class="card-body">
+        <pre id="stateC"><span class="empty-state">Loading…</span></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="actions-panel">
+    <h2>⚡ Resolve Conflict</h2>
+    <div class="action-grid">
+      <button class="action-btn btn-accept-a" id="btnA" onclick="resolve('acceptA')" disabled>
+        <span class="icon">🔵</span>
+        Accept Node A
+        <span class="desc">Overwrite C's state<br>with Node A's version</span>
+      </button>
+      <button class="action-btn btn-accept-b" id="btnB" onclick="resolve('acceptB')" disabled>
+        <span class="icon">🟠</span>
+        Accept Node B
+        <span class="desc">Overwrite C's state<br>with Node B's version</span>
+      </button>
+      <button class="action-btn btn-merge" id="btnMerge" onclick="resolve('merge')" disabled>
+        <span class="icon">🔀</span>
+        Merge A + B
+        <span class="desc">CRDT union merge<br>(sets ∪, counters max)</span>
+      </button>
+      <button class="action-btn btn-revert" id="btnRevert" onclick="revertLast()" disabled>
+        <span class="icon">⏪</span>
+        Revert Last Commit
+        <span class="desc">Undo the most recent<br>change (safe revert)</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Commit history -->
+  <div class="commits-panel">
+    <h2>📜 Recent Commit History (Node C)</h2>
+    <div id="commitsList">
+      <div class="commit-row"><span class="empty-state">Loading history…</span></div>
+    </div>
+  </div>
+
+</main>
+
+<!-- Loading overlay -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <span id="loadingMsg">Working…</span>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <div class="toast-title" id="toastTitle"></div>
+  <div class="toast-body"  id="toastBody"></div>
+</div>
+
+<script>
+// ── Config ──────────────────────────────────────────────────────────────────
+// Point this at Node C's API. When serving this file from Node C's /public
+// folder, the relative path just works.
+const API_BASE = '';   // e.g. 'http://localhost:3002' if opening standalone
+
+// ── State ───────────────────────────────────────────────────────────────────
+let _data = null;
+
+// ── Boot ────────────────────────────────────────────────────────────────────
+loadData();
+setInterval(loadData, 8000);   // auto-refresh every 8s
+
+async function loadData() {
+  try {
+    const res = await fetch(`${API_BASE}/conflict`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    _data = await res.json();
+    render(_data);
+  } catch (e) {
+    showToast('error', 'Fetch failed', e.message);
+  }
+}
+
+// ── Render ───────────────────────────────────────────────────────────────────
+function render(d) {
+  // Status pills
+  document.getElementById('statusA').textContent = d.nodeA.state ? 'online' : 'no data';
+  document.getElementById('statusB').textContent = d.nodeB.state ? 'online' : 'no data';
+  document.getElementById('statusC').textContent = 'local';
+
+  // Timestamps
+  document.getElementById('tsA').textContent =
+    d.nodeA.receivedAt ? fmtTime(d.nodeA.receivedAt) : 'no data';
+  document.getElementById('tsB').textContent =
+    d.nodeB.receivedAt ? fmtTime(d.nodeB.receivedAt) : 'no data';
+
+  // State panes
+  renderState('stateA', d.nodeA.state);
+  renderState('stateB', d.nodeB.state);
+  renderState('stateC', d.nodeC.currentState);
+
+  // Diverged key count
+  const divKeys = countDivergedKeys(d.nodeA.state, d.nodeB.state);
+  const el = document.getElementById('divergedCount');
+  el.textContent = divKeys === null ? '—' : divKeys;
+  el.style.color = divKeys > 0 ? 'var(--danger)' : 'var(--accent-c)';
+
+  // Enable/disable buttons
+  document.getElementById('btnA').disabled = !d.nodeA.state;
+  document.getElementById('btnB').disabled = !d.nodeB.state;
+  document.getElementById('btnMerge').disabled = !d.nodeA.state && !d.nodeB.state;
+  document.getElementById('btnRevert').disabled = !d.canRevert;
+
+  // Commits list
+  renderCommits(d.recentCommits);
+}
+
+function renderState(elId, state) {
+  const el = document.getElementById(elId);
+  if (!state || Object.keys(state).length === 0) {
+    el.innerHTML = '<span class="empty-state">No state data available.</span>';
+    return;
+  }
+  el.textContent = JSON.stringify(state, null, 2);
+}
+
+function renderCommits(commits) {
+  const container = document.getElementById('commitsList');
+  if (!commits || commits.length === 0) {
+    container.innerHTML = '<div class="commit-row"><span class="empty-state">No commits yet.</span></div>';
+    return;
+  }
+  container.innerHTML = commits.map((c, i) => {
+    let badge = '';
+    if (i === 0) badge = '<span class="commit-badge cb-latest">LATEST</span>';
+    else if (c.message.startsWith('revert:')) badge = '<span class="commit-badge cb-revert">REVERT</span>';
+    else if (c.message.startsWith('conflict-resolve:')) badge = '<span class="commit-badge cb-resolve">RESOLVE</span>';
+
+    return `
+      <div class="commit-row">
+        <span class="commit-hash">${c.hash.substring(0,7)}</span>
+        ${badge}
+        <span class="commit-msg">${escHtml(c.message)}</span>
+        <span class="commit-meta">${escHtml(c.author)} · ${escHtml(c.date)}</span>
+      </div>`;
+  }).join('');
+}
+
+function countDivergedKeys(stateA, stateB) {
+  if (!stateA || !stateB) return null;
+  const keys = new Set([...Object.keys(stateA), ...Object.keys(stateB)]);
+  let count = 0;
+  for (const k of keys) {
+    if (JSON.stringify(stateA[k]) !== JSON.stringify(stateB[k])) count++;
+  }
+  return count;
+}
+
+// ── Actions ──────────────────────────────────────────────────────────────────
+async function resolve(strategy) {
+  const labels = { acceptA: 'Accept Node A', acceptB: 'Accept Node B', merge: 'Merge A + B' };
+  if (!confirm(`Apply strategy: "${labels[strategy]}"?\nThis will commit the resolved state to Node C.`)) return;
+
+  showLoading(`Applying "${labels[strategy]}"…`);
+  try {
+    const res = await fetch(`${API_BASE}/conflict/resolve`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ strategy }),
+    });
+    const result = await res.json();
+    hideLoading();
+    if (!res.ok) throw new Error(result.error);
+    showToast('success', '✅ Resolved', `Strategy: ${labels[strategy]} · Commit: ${result.commit}`);
+    loadData();
+  } catch (e) {
+    hideLoading();
+    showToast('error', '❌ Failed', e.message);
+  }
+}
+
+async function revertLast() {
+  if (!confirm('Revert the most recent commit on Node C?\nThis creates a new revert commit (safe — no history is lost).')) return;
+
+  showLoading('Reverting last commit…');
+  try {
+    const res = await fetch(`${API_BASE}/conflict/revert`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+    });
+    const result = await res.json();
+    hideLoading();
+    if (!res.ok) throw new Error(result.error);
+    showToast('success', '⏪ Reverted', `Undid: "${result.revertedCommit.message}" · New: ${result.newCommit.hash.substring(0,7)}`);
+    loadData();
+  } catch (e) {
+    hideLoading();
+    showToast('error', '❌ Failed', e.message);
+  }
+}
+
+// ── UI helpers ───────────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(type, title, body) {
+  const t = document.getElementById('toast');
+  t.className = `toast ${type}`;
+  document.getElementById('toastTitle').textContent = title;
+  document.getElementById('toastBody').textContent = body;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 5000);
+}
+
+function showLoading(msg) {
+  document.getElementById('loadingMsg').textContent = msg;
+  document.getElementById('loadingOverlay').classList.add('active');
+}
+function hideLoading() {
+  document.getElementById('loadingOverlay').classList.remove('active');
+}
+
+function fmtTime(iso) {
+  try {
+    return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  } catch { return iso; }
+}
+
+function escHtml(str) {
+  return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+</script>
+</body>
+</html>
