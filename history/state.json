@@ -1,0 +1,31 @@
+{
+  "nodeId": "node-A",
+  "gset": [
+    "val1",
+    "val2"
+  ],
+  "counter": {
+    "P": {
+      "node-A": 3,
+      "node-C": 0
+    },
+    "N": {
+      "node-A": 0,
+      "node-C": 0
+    }
+  },
+  "map": {
+    "color": {
+      "value": "red",
+      "tag": "node-A-1",
+      "timestamp": 1,
+      "nodeId": "node-A"
+    },
+    "size": {
+      "value": "large",
+      "tag": "node-A-2",
+      "timestamp": 2,
+      "nodeId": "node-A"
+    }
+  }
+}
