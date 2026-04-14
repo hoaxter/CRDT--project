@@ -1,7 +1,7 @@
 const GSet = require('./crdt/gset');
 const PNCounter = require('./crdt/counter');
 const ORMap = require('./crdt/ormap');
-const { StateModel } = require('./db-mongo');
+const { StateModel, isMongoConnected } = require('./db-mongo');
 const GitHistory = require('./git-history');
 
 class DB {
@@ -14,27 +14,31 @@ class DB {
     }
 
     async init() {
-        // Load state from MongoDB
-        try {
-            let record = await StateModel.findOne({ nodeId: this.nodeId });
-            if (record && record.state) {
-                console.log(`Loading state for node ${this.nodeId} from DB...`);
-                // Hydrate CRDTs from stored state
-                if (record.state.gset) {
-                    this.gset.merge(record.state.gset); // GSet.merge handles Array input
+        // Load state from MongoDB (only if connected)
+        if (isMongoConnected()) {
+            try {
+                let record = await StateModel.findOne({ nodeId: this.nodeId });
+                if (record && record.state) {
+                    console.log(`Loading state for node ${this.nodeId} from DB...`);
+                    // Hydrate CRDTs from stored state
+                    if (record.state.gset) {
+                        this.gset.merge(record.state.gset); // GSet.merge handles Array input
+                    }
+                    if (record.state.counter) {
+                        this.counter.merge(record.state.counter); // Handles {P,N} format
+                    }
+                    if (record.state.map) {
+                        this.map.merge(record.state.map); // ORMap.merge handles plain object
+                    }
+                } else {
+                    console.log(`No existing state for node ${this.nodeId}, starting fresh.`);
                 }
-                if (record.state.counter) {
-                    this.counter.merge(record.state.counter); // Handles {P,N} format
-                }
-                if (record.state.map) {
-                    this.map.merge(record.state.map); // ORMap.merge handles plain object
-                }
-            } else {
-                console.log(`No existing state for node ${this.nodeId}, starting fresh.`);
+            } catch (e) {
+                console.warn('DB Init - could not load from MongoDB:', e.message);
+                console.log('Starting with empty state.');
             }
-        } catch (e) {
-            console.warn('DB Init - could not load from MongoDB:', e.message);
-            console.log('Starting with empty state.');
+        } else {
+            console.log(`MongoDB not available. Starting node ${this.nodeId} with empty state.`);
         }
 
         // Initialize Git history tracking
@@ -49,15 +53,17 @@ class DB {
     async save(remoteNodeId = null) {
         const state = this.getState();
 
-        // Save to MongoDB
-        try {
-            await StateModel.findOneAndUpdate(
-                { nodeId: this.nodeId },
-                { state: state, lastUpdated: new Date() },
-                { upsert: true, new: true }
-            );
-        } catch (e) {
-            console.warn('MongoDB save failed:', e.message);
+        // Save to MongoDB (only if connected)
+        if (isMongoConnected()) {
+            try {
+                await StateModel.findOneAndUpdate(
+                    { nodeId: this.nodeId },
+                    { state: state, lastUpdated: new Date() },
+                    { upsert: true, new: true }
+                );
+            } catch (e) {
+                console.warn('MongoDB save failed:', e.message);
+            }
         }
 
         // Save to Git

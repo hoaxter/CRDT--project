@@ -16,6 +16,11 @@ app.use(express.static(path.join(__dirname, "public")));
 const { router: conflictRouter, recordPeerState } = require("./conflict-resolver");
 app.use("/conflict", conflictRouter);
 
+// ─── Admin Panel Route ───────────────────────────────────────────────────
+app.get("/admin", (req, res) => {
+    res.sendFile(path.join(__dirname, "public", "admin.html"));
+});
+
 // ❌ REMOVED broken top-level call
 // recordPeerState('nodeA', incomingState);
 
