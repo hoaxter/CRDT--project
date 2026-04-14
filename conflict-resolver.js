@@ -19,7 +19,8 @@ const router = express.Router();
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
-const HISTORY_DIR = path.join(__dirname, 'history');
+const HISTORY_BASE = path.join(__dirname, 'history');
+const HISTORY_DIR = path.join(__dirname, 'history', 'node-C'); // Node C's own git repo
 
 // Node port mapping for HTTP communication
 const NODE_PORTS = {
@@ -31,15 +32,23 @@ const NODE_PORTS = {
 /** Run a git command inside a directory and return stdout. */
 function gitInDir(dir, cmd) {
   try {
-    return execSync(`git -C "${dir}" ${cmd}`, { encoding: 'utf8' }).trim();
+    // Verify it's actually a git repo before running
+    if (!fs.existsSync(path.join(dir, '.git'))) {
+      return '';
+    }
+    return execSync(`git -C "${dir}" ${cmd}`, { encoding: 'utf8', timeout: 10000 }).trim();
   } catch (e) {
+    console.warn(`gitInDir(${dir}) failed: ${e.message}`);
     return '';
   }
 }
 
-/** Run a git command inside the main history/ directory. */
+/** Run a git command inside Node C's history/ directory. */
 function git(cmd) {
-  return execSync(`git -C "${HISTORY_DIR}" ${cmd}`, { encoding: 'utf8' }).trim();
+  if (!fs.existsSync(path.join(HISTORY_DIR, '.git'))) {
+    throw new Error(`No git repo found at ${HISTORY_DIR}. Ensure Node C server has been started.`);
+  }
+  return execSync(`git -C "${HISTORY_DIR}" ${cmd}`, { encoding: 'utf8', timeout: 10000 }).trim();
 }
 
 /** Return the last N commits from a specific repo as [{hash, author, date, message}] */
@@ -151,6 +160,29 @@ function mergeCounterVectors(vecA, vecB) {
   return result;
 }
 
+/** Fetch state from a remote node via HTTP GET /state */
+function fetchNodeState(nodeId, port) {
+  const http = require('http');
+  return new Promise((resolve, reject) => {
+    const req = http.get(`http://localhost:${port}/state`, { timeout: 3000 }, (response) => {
+      let data = '';
+      response.on('data', chunk => data += chunk);
+      response.on('end', () => {
+        try {
+          resolve(JSON.parse(data));
+        } catch (e) {
+          resolve(null);
+        }
+      });
+    });
+    req.on('error', () => resolve(null));
+    req.on('timeout', () => {
+      req.destroy();
+      resolve(null);
+    });
+  });
+}
+
 // ─── In-memory divergence store (populated by multicast sync) ───────────────
 // We store the most recently received payloads here so the UI can compare them.
 // Also store a history of recent states for each peer.
@@ -169,8 +201,8 @@ const MAX_HISTORY = 20;
  * e.g.  conflictResolver.recordPeerState('nodeA', incomingState);
  */
 function recordPeerState(nodeId, state) {
-  // Normalize nodeId: "node-A" → "nodeA", "nodeA" → "nodeA"
-  const key = nodeId.replace('-', '');
+  // Normalize nodeId: "node-A" → "nodeA", "node-A " → "nodeA" (trim whitespace!)
+  const key = nodeId.trim().replace('-', '');
   const normalized = key === 'nodeA' || key === 'nodeB' ? key : null;
 
   if (normalized) {
@@ -202,26 +234,31 @@ function recordPeerState(nodeId, state) {
  * plus the last few git commits for reference.
  */
 router.get('/', (req, res) => {
-  const commits = getCommits(5);
-  const currentState = commits.length > 0 ? getStateAtCommit(commits[0].hash) : {};
-  const previousState = commits.length > 1 ? getStateAtCommit(commits[1].hash) : null;
+  try {
+    const commits = getCommits(5);
+    const currentState = commits.length > 0 ? getStateAtCommit(commits[0].hash) : {};
+    const previousState = commits.length > 1 ? getStateAtCommit(commits[1].hash) : null;
 
-  res.json({
-    nodeC: {
-      currentState,
-      previousState,
-    },
-    nodeA: {
-      state: divergedStates.nodeA,
-      receivedAt: divergedStates.receivedAt.nodeA,
-    },
-    nodeB: {
-      state: divergedStates.nodeB,
-      receivedAt: divergedStates.receivedAt.nodeB,
-    },
-    recentCommits: commits,
-    canRevert: commits.length > 1,
-  });
+    res.json({
+      nodeC: {
+        currentState,
+        previousState,
+      },
+      nodeA: {
+        state: divergedStates.nodeA,
+        receivedAt: divergedStates.receivedAt.nodeA,
+      },
+      nodeB: {
+        state: divergedStates.nodeB,
+        receivedAt: divergedStates.receivedAt.nodeB,
+      },
+      recentCommits: commits,
+      canRevert: commits.length > 1,
+    });
+  } catch (e) {
+    console.error('Conflict endpoint error:', e.message);
+    res.status(500).json({ error: e.message });
+  }
 });
 
 /**
@@ -231,50 +268,115 @@ router.get('/', (req, res) => {
  * - Git commit history from all node repos
  * - State change history
  */
-router.get('/admin', (req, res) => {
-  // ── Node C's own committed state ──
-  const nodeC_repoDir = HISTORY_DIR;
-  const nodeCCommits = getCommits(15);
-  const currentState = nodeCCommits.length > 0 ? getStateAtCommit(nodeCCommits[0].hash) : {};
+router.get('/admin', async (req, res) => {
+  try {
+    // ── Node C's own committed state ──
+    let nodeCCommits = [];
+    let currentState = {};
+    try {
+      nodeCCommits = getCommits(15);
+      currentState = nodeCCommits.length > 0 ? getStateAtCommit(nodeCCommits[0].hash) : {};
+    } catch (e) {
+      console.warn('Admin: Could not read Node C git history:', e.message);
+    }
 
-  // ── Git commits from Node A and Node B repos ──
-  const nodeADir = path.join(HISTORY_DIR, 'node-A');
-  const nodeBDir = path.join(HISTORY_DIR, 'node-B');
+    // ── Git commits from Node A and Node B repos ──
+    const nodeADir = path.join(HISTORY_BASE, 'node-A');
+    const nodeBDir = path.join(HISTORY_BASE, 'node-B');
 
-  const nodeACommits = getCommitsFromDir(nodeADir, 15);
-  const nodeBCommits = getCommitsFromDir(nodeBDir, 15);
+    const nodeACommits = getCommitsFromDir(nodeADir, 15);
+    const nodeBCommits = getCommitsFromDir(nodeBDir, 15);
 
-  // Tag each commit with its source node
-  const taggedA = nodeACommits.map(c => ({ ...c, node: 'node-A' }));
-  const taggedB = nodeBCommits.map(c => ({ ...c, node: 'node-B' }));
-  const taggedC = nodeCCommits.map(c => ({ ...c, node: 'node-C' }));
+    // Tag each commit with its source node
+    const taggedA = nodeACommits.map(c => ({ ...c, node: 'node-A' }));
+    const taggedB = nodeBCommits.map(c => ({ ...c, node: 'node-B' }));
+    const taggedC = nodeCCommits.map(c => ({ ...c, node: 'node-C' }));
 
-  // Merge and sort by date (most recent first)
-  const allCommits = [...taggedA, ...taggedB, ...taggedC].sort((a, b) => {
-    // dates are in YYYY-MM-DD format from git log
-    return (b.date || '').localeCompare(a.date || '');
-  });
+    // Merge and sort by date (most recent first)
+    const allCommits = [...taggedA, ...taggedB, ...taggedC].sort((a, b) => {
+      return (b.date || '').localeCompare(a.date || '');
+    });
 
-  res.json({
-    nodeA: {
-      state: divergedStates.nodeA,
-      receivedAt: divergedStates.receivedAt.nodeA,
-      commits: nodeACommits,
-      stateHistory: divergedStates.history.nodeA.slice(0, 5),
-    },
-    nodeB: {
-      state: divergedStates.nodeB,
-      receivedAt: divergedStates.receivedAt.nodeB,
-      commits: nodeBCommits,
-      stateHistory: divergedStates.history.nodeB.slice(0, 5),
-    },
-    nodeC: {
-      currentState,
-      commits: nodeCCommits,
-    },
-    allCommits,
-    canRevert: nodeCCommits.length > 1,
-  });
+    // ── Build live state ──
+    // Priority: in-memory multicast data > HTTP fetch from nodes > file fallback
+    let nodeAState = divergedStates.nodeA;
+    let nodeBState = divergedStates.nodeB;
+    let nodeAReceivedAt = divergedStates.receivedAt.nodeA;
+    let nodeBReceivedAt = divergedStates.receivedAt.nodeB;
+
+    // Active fetch: if no multicast data, try HTTP from the nodes directly
+    const httpFetches = [];
+    if (!nodeAState) {
+      httpFetches.push(
+        fetchNodeState('node-A', NODE_PORTS['node-A']).then(state => {
+          if (state) {
+            nodeAState = state;
+            nodeAReceivedAt = new Date().toISOString();
+            // Also record it so subsequent calls have it cached
+            recordPeerState('node-A', state);
+          }
+        }).catch(() => {})
+      );
+    }
+    if (!nodeBState) {
+      httpFetches.push(
+        fetchNodeState('node-B', NODE_PORTS['node-B']).then(state => {
+          if (state) {
+            nodeBState = state;
+            nodeBReceivedAt = new Date().toISOString();
+            recordPeerState('node-B', state);
+          }
+        }).catch(() => {})
+      );
+    }
+
+    // Wait for HTTP fetches (with timeout)
+    if (httpFetches.length > 0) {
+      await Promise.allSettled(httpFetches);
+    }
+
+    // Last fallback: try to read state.json directly from node repos
+    if (!nodeAState) {
+      try {
+        const stateFile = path.join(nodeADir, 'state.json');
+        if (fs.existsSync(stateFile)) {
+          nodeAState = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+        }
+      } catch (e) { /* ignore */ }
+    }
+    if (!nodeBState) {
+      try {
+        const stateFile = path.join(nodeBDir, 'state.json');
+        if (fs.existsSync(stateFile)) {
+          nodeBState = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+        }
+      } catch (e) { /* ignore */ }
+    }
+
+    res.json({
+      nodeA: {
+        state: nodeAState || null,
+        receivedAt: nodeAReceivedAt,
+        commits: nodeACommits,
+        stateHistory: divergedStates.history.nodeA.slice(0, 5),
+      },
+      nodeB: {
+        state: nodeBState || null,
+        receivedAt: nodeBReceivedAt,
+        commits: nodeBCommits,
+        stateHistory: divergedStates.history.nodeB.slice(0, 5),
+      },
+      nodeC: {
+        currentState,
+        commits: nodeCCommits,
+      },
+      allCommits,
+      canRevert: nodeCCommits.length > 1,
+    });
+  } catch (e) {
+    console.error('Admin endpoint error:', e.message);
+    res.status(500).json({ error: 'Admin data fetch failed: ' + e.message });
+  }
 });
 
 /**

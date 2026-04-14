@@ -1,0 +1,62 @@
+========================================
+  CRDT DISTRIBUTED STORE — QUICK START
+========================================
+
+STEP 1 — Install Dependencies
+   npm install
+
+STEP 2 — Open 3 Terminals and Start All Nodes
+
+   Terminal 1 (Node A):
+      set PORT=3000 && set NODE_ID=node-A && node server.js
+
+   Terminal 2 (Node B):
+      set PORT=3001 && set NODE_ID=node-B && node server.js
+
+   Terminal 3 (Node C / Admin):
+      set PORT=3002 && set NODE_ID=node-C && node server.js
+
+STEP 3 — Open the UIs in Browser
+
+   Node A Client  →  http://localhost:3000
+   Node B Client  →  http://localhost:3001
+   Admin Panel    →  http://localhost:3002/admin
+
+STEP 4 — Try These Operations on Node A (http://localhost:3000)
+
+   a) G-Set    : Type "apple" in the input box → click Add
+   b) Counter  : Type 1 → click Inc (increment)
+   c) OR-Map   : Type key="color", value="red" → click Set
+
+STEP 5 — Check Node B (http://localhost:3001)
+
+   → Click "Sync All" or wait 5 seconds
+   → You will see "apple" in G-Set, counter = 1, color = red
+   → Data synced automatically via multicast!
+
+STEP 6 — Create a Conflict
+
+   On Node A: Set key="mood" value="happy"
+   On Node B: Set key="mood" value="sad"
+   → Both nodes now have different values for "mood"
+
+STEP 7 — Open Admin Panel (http://localhost:3002/admin)
+
+   → See both nodes side-by-side with live state
+   → Divergence stats show the conflicts (Map Δ = 1)
+   → Use admin actions:
+      • "Select Node A"  — keeps A's version
+      • "Select Node B"  — keeps B's version
+      • "Merge A + B"    — CRDT union merge
+   → Scroll down to see full Commit Timeline
+
+STEP 8 — Try Revert
+
+   → Click "Revert Changes" on Admin Panel
+   → Pick a node to undo its last change
+   → Check the node's UI — change is rolled back!
+
+========================================
+  DONE! You've seen CRDT sync + conflict
+  resolution + admin monitoring in action.
+========================================

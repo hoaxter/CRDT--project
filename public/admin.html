@@ -1057,26 +1057,44 @@ startAutoRefresh();
 loadAdminData();
 
 // ─── Data Loading ────────────────────────────────────────────────
+let _fetchInProgress = false;
+
 async function loadAdminData() {
+  // Prevent overlapping fetches (which cause the hang)
+  if (_fetchInProgress) return;
+  _fetchInProgress = true;
   try {
-    const res = await fetch(`${API}/conflict/admin`);
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 8000); // 8s timeout
+    const res = await fetch(`${API}/conflict/admin`, { signal: controller.signal });
+    clearTimeout(timeoutId);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     _data = await res.json();
     renderAll(_data);
   } catch (e) {
-    showToast('error', 'Fetch failed', e.message);
+    if (e.name === 'AbortError') {
+      showToast('error', 'Timeout', 'Server took too long to respond');
+    } else {
+      showToast('error', 'Fetch failed', e.message);
+    }
+  } finally {
+    _fetchInProgress = false;
   }
 }
 
 // ─── Render ──────────────────────────────────────────────────────
 function renderAll(d) {
-  renderStatusIndicators(d);
-  renderDivergence(d);
-  renderNodeCard('bodyA', 'tsA', d.nodeA, 'a');
-  renderNodeCard('bodyB', 'tsB', d.nodeB, 'b');
-  renderNodeCState(d.nodeC);
-  updateActionStates(d);
-  renderTimeline(d.allCommits);
+  try {
+    renderStatusIndicators(d);
+    renderDivergence(d);
+    renderNodeCard('bodyA', 'tsA', d.nodeA, 'a');
+    renderNodeCard('bodyB', 'tsB', d.nodeB, 'b');
+    renderNodeCState(d.nodeC);
+    updateActionStates(d);
+    renderTimeline(d.allCommits);
+  } catch (e) {
+    console.error('Render error:', e);
+  }
 }
 
 function renderStatusIndicators(d) {
@@ -1227,7 +1245,12 @@ function renderNodeCState(nodeC) {
     el.textContent = 'No resolved state yet.';
     return;
   }
-  el.textContent = JSON.stringify(nodeC.currentState, null, 2);
+  // getStateAtCommit returns {"state.json": {...}} — unwrap if needed
+  let display = nodeC.currentState;
+  if (display['state.json'] && Object.keys(display).length === 1) {
+    display = display['state.json'];
+  }
+  el.textContent = JSON.stringify(display, null, 2);
 }
 
 function updateActionStates(d) {
