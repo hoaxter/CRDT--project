@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Node C — Conflict Resolution</title>
+<title>Node C - Conflict Resolution</title>
 <style>
   :root {
     --bg: #0f1117;
@@ -322,10 +322,10 @@
 <header>
   <div class="logo">C</div>
   <div>
-    <h1>Node C — Conflict Resolution</h1>
-    <div class="subtitle">CRDT Distributed Store · Divergence Manager</div>
+    <h1>Node C - Conflict Resolution</h1>
+    <div class="subtitle">CRDT Distributed Store - Divergence Manager</div>
   </div>
-  <button class="refresh-btn" onclick="loadData()">⟳ Refresh</button>
+  <button class="refresh-btn" onclick="loadData()">Refresh</button>
 </header>
 
 <main>
@@ -335,21 +335,21 @@
     <div class="status-pill">
       <div class="dot dot-a"></div>
       <span class="label">Node A</span>
-      <span class="val" id="statusA">—</span>
+      <span class="val" id="statusA">--</span>
     </div>
     <div class="status-pill">
       <div class="dot dot-b"></div>
       <span class="label">Node B</span>
-      <span class="val" id="statusB">—</span>
+      <span class="val" id="statusB">--</span>
     </div>
     <div class="status-pill">
       <div class="dot dot-c"></div>
       <span class="label">Node C (local)</span>
-      <span class="val" id="statusC">—</span>
+      <span class="val" id="statusC">--</span>
     </div>
     <div class="status-pill" style="margin-left:auto">
       <span class="label">Diverged keys:</span>
-      <span class="val" id="divergedCount" style="color:var(--danger)">—</span>
+      <span class="val" id="divergedCount" style="color:var(--danger)">--</span>
     </div>
   </div>
 
@@ -362,7 +362,7 @@
         <span id="tsA" class="card-timestamp">no data</span>
       </div>
       <div class="card-body">
-        <pre id="stateA"><span class="empty-state">Waiting for sync from Node A…</span></pre>
+        <pre id="stateA"><span class="empty-state">Waiting for sync from Node A...</span></pre>
       </div>
     </div>
 
@@ -373,7 +373,7 @@
         <span id="tsB" class="card-timestamp">no data</span>
       </div>
       <div class="card-body">
-        <pre id="stateB"><span class="empty-state">Waiting for sync from Node B…</span></pre>
+        <pre id="stateB"><span class="empty-state">Waiting for sync from Node B...</span></pre>
       </div>
     </div>
 
@@ -383,32 +383,32 @@
         <span class="node-badge badge-c">NODE C (current)</span>
       </div>
       <div class="card-body">
-        <pre id="stateC"><span class="empty-state">Loading…</span></pre>
+        <pre id="stateC"><span class="empty-state">Loading...</span></pre>
       </div>
     </div>
   </div>
 
   <!-- Actions -->
   <div class="actions-panel">
-    <h2>⚡ Resolve Conflict</h2>
+    <h2>Resolve Conflict</h2>
     <div class="action-grid">
       <button class="action-btn btn-accept-a" id="btnA" onclick="resolve('acceptA')" disabled>
-        <span class="icon">🔵</span>
+        <span class="icon">[A]</span>
         Accept Node A
         <span class="desc">Overwrite C's state<br>with Node A's version</span>
       </button>
       <button class="action-btn btn-accept-b" id="btnB" onclick="resolve('acceptB')" disabled>
-        <span class="icon">🟠</span>
+        <span class="icon">[B]</span>
         Accept Node B
         <span class="desc">Overwrite C's state<br>with Node B's version</span>
       </button>
       <button class="action-btn btn-merge" id="btnMerge" onclick="resolve('merge')" disabled>
-        <span class="icon">🔀</span>
+        <span class="icon">[M]</span>
         Merge A + B
-        <span class="desc">CRDT union merge<br>(sets ∪, counters max)</span>
+        <span class="desc">CRDT union merge<br>(sets union, counters max)</span>
       </button>
       <button class="action-btn btn-revert" id="btnRevert" onclick="revertLast()" disabled>
-        <span class="icon">⏪</span>
+        <span class="icon">[R]</span>
         Revert Last Commit
         <span class="desc">Undo the most recent<br>change (safe revert)</span>
       </button>
@@ -417,9 +417,9 @@
 
   <!-- Commit history -->
   <div class="commits-panel">
-    <h2>📜 Recent Commit History (Node C)</h2>
+    <h2>Recent Commit History (Node C)</h2>
     <div id="commitsList">
-      <div class="commit-row"><span class="empty-state">Loading history…</span></div>
+      <div class="commit-row"><span class="empty-state">Loading history...</span></div>
     </div>
   </div>
 
@@ -428,7 +428,7 @@
 <!-- Loading overlay -->
 <div class="loading-overlay" id="loadingOverlay">
   <div class="spinner"></div>
-  <span id="loadingMsg">Working…</span>
+  <span id="loadingMsg">Working...</span>
 </div>
 
 <!-- Toast -->
@@ -482,7 +482,7 @@ function render(d) {
   // Diverged key count
   const divKeys = countDivergedKeys(d.nodeA.state, d.nodeB.state);
   const el = document.getElementById('divergedCount');
-  el.textContent = divKeys === null ? '—' : divKeys;
+  el.textContent = divKeys === null ? '--' : divKeys;
   el.style.color = divKeys > 0 ? 'var(--danger)' : 'var(--accent-c)';
 
   // Enable/disable buttons
@@ -521,7 +521,7 @@ function renderCommits(commits) {
         <span class="commit-hash">${c.hash.substring(0,7)}</span>
         ${badge}
         <span class="commit-msg">${escHtml(c.message)}</span>
-        <span class="commit-meta">${escHtml(c.author)} · ${escHtml(c.date)}</span>
+        <span class="commit-meta">${escHtml(c.author)} - ${escHtml(c.date)}</span>
       </div>`;
   }).join('');
 }
@@ -541,7 +541,7 @@ async function resolve(strategy) {
   const labels = { acceptA: 'Accept Node A', acceptB: 'Accept Node B', merge: 'Merge A + B' };
   if (!confirm(`Apply strategy: "${labels[strategy]}"?\nThis will commit the resolved state to Node C.`)) return;
 
-  showLoading(`Applying "${labels[strategy]}"…`);
+  showLoading(`Applying "${labels[strategy]}"...`);
   try {
     const res = await fetch(`${API_BASE}/conflict/resolve`, {
       method: 'POST',
@@ -551,18 +551,18 @@ async function resolve(strategy) {
     const result = await res.json();
     hideLoading();
     if (!res.ok) throw new Error(result.error);
-    showToast('success', '✅ Resolved', `Strategy: ${labels[strategy]} · Commit: ${result.commit}`);
+    showToast('success', 'Resolved', `Strategy: ${labels[strategy]} | Commit: ${result.commit}`);
     loadData();
   } catch (e) {
     hideLoading();
-    showToast('error', '❌ Failed', e.message);
+    showToast('error', 'Failed', e.message);
   }
 }
 
 async function revertLast() {
-  if (!confirm('Revert the most recent commit on Node C?\nThis creates a new revert commit (safe — no history is lost).')) return;
+  if (!confirm('Revert the most recent commit on Node C?\nThis creates a new revert commit (safe -- no history is lost).')) return;
 
-  showLoading('Reverting last commit…');
+  showLoading('Reverting last commit...');
   try {
     const res = await fetch(`${API_BASE}/conflict/revert`, {
       method: 'POST',
@@ -571,11 +571,11 @@ async function revertLast() {
     const result = await res.json();
     hideLoading();
     if (!res.ok) throw new Error(result.error);
-    showToast('success', '⏪ Reverted', `Undid: "${result.revertedCommit.message}" · New: ${result.newCommit.hash.substring(0,7)}`);
+    showToast('success', 'Reverted', `Undid: "${result.revertedCommit.message}" | New: ${result.newCommit.hash.substring(0,7)}`);
     loadData();
   } catch (e) {
     hideLoading();
-    showToast('error', '❌ Failed', e.message);
+    showToast('error', 'Failed', e.message);
   }
 }
 

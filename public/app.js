@@ -29,12 +29,12 @@ async function refreshState() {
     const data = await api('GET', '/state');
     if (!data) {
         statusBadge.className = 'badge offline';
-        statusBadge.textContent = '● Offline';
+        statusBadge.textContent = '* Offline';
         return;
     }
 
     statusBadge.className = 'badge online';
-    statusBadge.textContent = '● ' + (data.nodeId || 'Connected');
+    statusBadge.textContent = '* ' + (data.nodeId || 'Connected');
 
     // GSet
     const gsetEl = document.getElementById('gsetItems');
@@ -62,10 +62,10 @@ async function refreshState() {
             const ts = entry.timestamp ? `ts:${entry.timestamp}` : '';
             return `<div class="item">
                 <span class="key">${escHtml(k)}</span>
-                <span class="arrow">→</span>
+                <span class="arrow">-></span>
                 <span class="val">${escHtml(String(val))}</span>
                 <span class="meta">${ts}</span>
-                <button class="del-btn" onclick="delMap('${escAttr(k)}')">✕</button>
+                <button class="del-btn" onclick="delMap('${escAttr(k)}')">x</button>
             </div>`;
         }).join('');
     } else {
@@ -117,7 +117,7 @@ async function setMap(e) {
     if (!key || !val) return;
     const res = await api('POST', '/map', { key, value: val });
     if (res?.success) {
-        toast('Set ' + key + ' → ' + val, 'ok');
+        toast('Set ' + key + ' -> ' + val, 'ok');
         document.getElementById('mapKey').value = '';
         document.getElementById('mapVal').value = '';
         refreshState();

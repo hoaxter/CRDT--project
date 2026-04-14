@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Node C — Admin Panel</title>
-<meta name="description" content="CRDT Distributed Store Admin Panel — Monitor, merge, and manage distributed node states">
+<title>Node C - Admin Panel</title>
+<meta name="description" content="CRDT Distributed Store Admin Panel - Monitor, merge, and manage distributed node states">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   /* ─── Design Tokens ─────────────────────────────────────────── */
@@ -866,19 +866,19 @@
     <div class="header-logo">C</div>
     <div class="header-text">
       <h1>Admin Panel</h1>
-      <div class="subtitle">CRDT Distributed Store · Node C</div>
+      <div class="subtitle">CRDT Distributed Store - Node C</div>
     </div>
   </div>
   <div class="header-status">
     <div class="node-indicator">
       <div class="pulse pulse-a" id="pulseA"></div>
       <span>Node A</span>
-      <span id="statusTextA" style="color:var(--accent-a);font-weight:600;">—</span>
+      <span id="statusTextA" style="color:var(--accent-a);font-weight:600;">--</span>
     </div>
     <div class="node-indicator">
       <div class="pulse pulse-b" id="pulseB"></div>
       <span>Node B</span>
-      <span id="statusTextB" style="color:var(--accent-b);font-weight:600;">—</span>
+      <span id="statusTextB" style="color:var(--accent-b);font-weight:600;">--</span>
     </div>
     <div class="node-indicator">
       <div class="pulse pulse-c online" id="pulseC"></div>
@@ -891,7 +891,7 @@
       <span>Auto-refresh</span>
       <div class="toggle-switch active" id="autoRefreshToggle" onclick="toggleAutoRefresh()"></div>
     </div>
-    <button class="btn-header" onclick="loadAdminData()" id="refreshBtn">⟳ Refresh</button>
+    <button class="btn-header" onclick="loadAdminData()" id="refreshBtn">Refresh</button>
   </div>
 </header>
 
@@ -902,38 +902,38 @@
   <div class="divergence-bar" id="divergenceBar">
     <div class="divergence-stat">
       <span class="label">Diverged Keys</span>
-      <span class="value neutral" id="divKeysCount">—</span>
+      <span class="value neutral" id="divKeysCount">--</span>
     </div>
     <div class="divergence-divider"></div>
     <div class="divergence-stat">
-      <span class="label">GSet Δ</span>
-      <span class="value neutral" id="divGsetCount">—</span>
+      <span class="label">GSet D</span>
+      <span class="value neutral" id="divGsetCount">--</span>
     </div>
     <div class="divergence-divider"></div>
     <div class="divergence-stat">
-      <span class="label">Counter Δ</span>
-      <span class="value neutral" id="divCounterDelta">—</span>
+      <span class="label">Counter D</span>
+      <span class="value neutral" id="divCounterDelta">--</span>
     </div>
     <div class="divergence-divider"></div>
     <div class="divergence-stat">
-      <span class="label">Map Δ</span>
-      <span class="value neutral" id="divMapCount">—</span>
+      <span class="label">Map D</span>
+      <span class="value neutral" id="divMapCount">--</span>
     </div>
     <div class="divergence-divider"></div>
     <div class="divergence-stat">
       <span class="label">Last Sync A</span>
-      <span class="value neutral" id="lastSyncA" style="font-size:13px;">—</span>
+      <span class="value neutral" id="lastSyncA" style="font-size:13px;">--</span>
     </div>
     <div class="divergence-divider"></div>
     <div class="divergence-stat">
       <span class="label">Last Sync B</span>
-      <span class="value neutral" id="lastSyncB" style="font-size:13px;">—</span>
+      <span class="value neutral" id="lastSyncB" style="font-size:13px;">--</span>
     </div>
   </div>
 
   <!-- State Comparison -->
   <div class="section-title">
-    <span class="icon">📊</span> Live State Comparison
+    <span class="icon">::</span> Live State Comparison
   </div>
 
   <div class="state-grid">
@@ -945,7 +945,7 @@
       </div>
       <div class="card-body" id="bodyA">
         <div class="crdt-section">
-          <div class="empty-hint">Waiting for data from Node A…</div>
+          <div class="empty-hint">Waiting for data from Node A...</div>
         </div>
       </div>
     </div>
@@ -958,7 +958,7 @@
       </div>
       <div class="card-body" id="bodyB">
         <div class="crdt-section">
-          <div class="empty-hint">Waiting for data from Node B…</div>
+          <div class="empty-hint">Waiting for data from Node B...</div>
         </div>
       </div>
     </div>
@@ -966,35 +966,35 @@
 
   <!-- Node C Current State -->
   <div class="section-title">
-    <span class="icon">🟢</span> Node C — Current Resolved State
+    <span class="icon">--</span> Node C - Current Resolved State
   </div>
   <div class="node-c-panel">
-    <pre class="node-c-state-pre" id="nodeCState">Loading…</pre>
+    <pre class="node-c-state-pre" id="nodeCState">Loading...</pre>
   </div>
 
   <!-- Actions -->
   <div class="section-title">
-    <span class="icon">⚡</span> Admin Actions
+    <span class="icon">>></span> Admin Actions
   </div>
 
   <div class="actions-grid">
     <div class="action-card act-select-a disabled" id="actSelectA" onclick="doResolve('acceptA')">
-      <span class="action-icon">🔵</span>
+      <span class="action-icon" style="color:var(--accent-a);font-size:24px;">[A]</span>
       <span class="action-title">Select Node A</span>
       <span class="action-desc">Apply Node A's state to Node C, overwriting the current resolved state</span>
     </div>
     <div class="action-card act-select-b disabled" id="actSelectB" onclick="doResolve('acceptB')">
-      <span class="action-icon">🟠</span>
+      <span class="action-icon" style="color:var(--accent-b);font-size:24px;">[B]</span>
       <span class="action-title">Select Node B</span>
       <span class="action-desc">Apply Node B's state to Node C, overwriting the current resolved state</span>
     </div>
     <div class="action-card act-merge disabled" id="actMerge" onclick="doResolve('merge')">
-      <span class="action-icon">🔀</span>
+      <span class="action-icon" style="color:var(--accent-merge);font-size:24px;">[M]</span>
       <span class="action-title">Merge A + B</span>
-      <span class="action-desc">CRDT union merge — sets ∪, counters max, maps merge by timestamp</span>
+      <span class="action-desc">CRDT union merge - sets union, counters max, maps merge by timestamp</span>
     </div>
     <div class="action-card act-revert" id="actRevert" onclick="showRevertPicker()">
-      <span class="action-icon">⏪</span>
+      <span class="action-icon" style="color:var(--danger);font-size:24px;">[R]</span>
       <span class="action-title">Revert Changes</span>
       <span class="action-desc">Revert the most recent change on a specific node</span>
     </div>
@@ -1002,18 +1002,18 @@
 
   <!-- Revert Picker -->
   <div class="revert-picker" id="revertPicker">
-    <h3>⏪ Choose Node to Revert</h3>
+    <h3>Choose Node to Revert</h3>
     <div class="revert-options">
-      <button class="revert-opt" onclick="doRevertNode('node-A')">⏪ Revert Node A's Last Change</button>
-      <button class="revert-opt" onclick="doRevertNode('node-B')">⏪ Revert Node B's Last Change</button>
-      <button class="revert-opt" onclick="doRevertLocal()" style="border-color:rgba(79,247,162,0.3);">⏪ Revert Node C (Local)</button>
-      <button class="revert-cancel" onclick="hideRevertPicker()">✕ Cancel</button>
+      <button class="revert-opt" onclick="doRevertNode('node-A')">Revert Node A's Last Change</button>
+      <button class="revert-opt" onclick="doRevertNode('node-B')">Revert Node B's Last Change</button>
+      <button class="revert-opt" onclick="doRevertLocal()" style="border-color:rgba(79,247,162,0.3);">Revert Node C (Local)</button>
+      <button class="revert-cancel" onclick="hideRevertPicker()">X Cancel</button>
     </div>
   </div>
 
   <!-- Commit Timeline -->
   <div class="section-title">
-    <span class="icon">📜</span> Commit History
+    <span class="icon">#</span> Commit History
   </div>
 
   <div class="timeline-container">
@@ -1027,7 +1027,7 @@
       </div>
     </div>
     <div class="timeline-list" id="timelineList">
-      <div class="empty-timeline">Loading commit history…</div>
+      <div class="empty-timeline">Loading commit history...</div>
     </div>
   </div>
 
@@ -1036,7 +1036,7 @@
 <!-- Loading Overlay -->
 <div class="loading-overlay" id="loadingOverlay">
   <div class="loader"></div>
-  <span class="loading-text" id="loadingText">Working…</span>
+  <span class="loading-text" id="loadingText">Working...</span>
 </div>
 
 <!-- Toast Container -->
@@ -1127,10 +1127,10 @@ function renderDivergence(d) {
   const b = d.nodeB.state;
 
   if (!a || !b) {
-    setDivStat('divKeysCount', '—', 'neutral');
-    setDivStat('divGsetCount', '—', 'neutral');
-    setDivStat('divCounterDelta', '—', 'neutral');
-    setDivStat('divMapCount', '—', 'neutral');
+    setDivStat('divKeysCount', '--', 'neutral');
+    setDivStat('divGsetCount', '--', 'neutral');
+    setDivStat('divCounterDelta', '--', 'neutral');
+    setDivStat('divMapCount', '--', 'neutral');
   } else {
     // GSet diff
     const gA = new Set(a.gset || []);
@@ -1162,8 +1162,8 @@ function renderDivergence(d) {
   }
 
   // Sync times
-  document.getElementById('lastSyncA').textContent = d.nodeA.receivedAt ? fmtTime(d.nodeA.receivedAt) : '—';
-  document.getElementById('lastSyncB').textContent = d.nodeB.receivedAt ? fmtTime(d.nodeB.receivedAt) : '—';
+  document.getElementById('lastSyncA').textContent = d.nodeA.receivedAt ? fmtTime(d.nodeA.receivedAt) : '--';
+  document.getElementById('lastSyncB').textContent = d.nodeB.receivedAt ? fmtTime(d.nodeB.receivedAt) : '--';
 }
 
 function setDivStat(id, value, cls) {
@@ -1181,7 +1181,7 @@ function renderNodeCard(bodyId, tsId, nodeData, which) {
   tsEl.textContent = nodeData.receivedAt ? fmtTime(nodeData.receivedAt) : 'no data';
 
   if (!state) {
-    body.innerHTML = '<div class="crdt-section"><div class="empty-hint">No data received yet…</div></div>';
+    body.innerHTML = '<div class="crdt-section"><div class="empty-hint">No data received yet...</div></div>';
     return;
   }
 
@@ -1191,7 +1191,7 @@ function renderNodeCard(bodyId, tsId, nodeData, which) {
   const gset = state.gset || [];
   const otherGset = new Set((otherState?.gset) || []);
   html += `<div class="crdt-section">
-    <div class="crdt-label"><span class="emoji">📦</span> G-Set (${gset.length} items)</div>
+    <div class="crdt-label">G-Set (${gset.length} items)</div>
     <div class="gset-tags">`;
   if (gset.length === 0) {
     html += '<span class="empty-hint">Empty</span>';
@@ -1207,7 +1207,7 @@ function renderNodeCard(bodyId, tsId, nodeData, which) {
   const counterVal = computeCounter(state.counter);
   const colorClass = which === 'a' ? 'node-a-color' : 'node-b-color';
   html += `<div class="crdt-section">
-    <div class="crdt-label"><span class="emoji">🔢</span> PN-Counter</div>
+    <div class="crdt-label">PN-Counter</div>
     <div class="crdt-value counter-display ${colorClass}">${counterVal}</div>
   </div>`;
 
@@ -1216,7 +1216,7 @@ function renderNodeCard(bodyId, tsId, nodeData, which) {
   const otherMap = otherState?.map || {};
   const mapEntries = Object.entries(map);
   html += `<div class="crdt-section">
-    <div class="crdt-label"><span class="emoji">🗂️</span> OR-Map (${mapEntries.length} keys)</div>
+    <div class="crdt-label">OR-Map (${mapEntries.length} keys)</div>
     <div class="map-entries">`;
   if (mapEntries.length === 0) {
     html += '<span class="empty-hint">Empty</span>';
@@ -1228,7 +1228,7 @@ function renderNodeCard(bodyId, tsId, nodeData, which) {
       const ts = entry.timestamp ? `ts:${entry.timestamp}` : '';
       html += `<div class="map-entry ${isDiff ? 'diff-unique' : ''}">
         <span class="map-key">${escHtml(k)}</span>
-        <span class="map-arrow">→</span>
+        <span class="map-arrow">-></span>
         <span class="map-val">${escHtml(String(val))}</span>
         <span class="map-ts">${ts}</span>
       </div>`;
@@ -1321,7 +1321,7 @@ async function doResolve(strategy) {
   const labels = { acceptA: 'Select Node A', acceptB: 'Select Node B', merge: 'Merge A + B' };
   if (!confirm(`Apply strategy: "${labels[strategy]}"?\nThis will update Node C's resolved state.`)) return;
 
-  showLoading(`Applying "${labels[strategy]}"…`);
+  showLoading(`Applying "${labels[strategy]}"...`);
   try {
     const res = await fetch(`${API}/conflict/resolve`, {
       method: 'POST',
@@ -1331,11 +1331,11 @@ async function doResolve(strategy) {
     const result = await res.json();
     hideLoading();
     if (!res.ok) throw new Error(result.error);
-    showToast('success', '✅ Resolved', `Strategy: ${labels[strategy]} · Commit: ${result.commit}`);
+    showToast('success', 'Resolved', `Strategy: ${labels[strategy]} | Commit: ${result.commit}`);
     loadAdminData();
   } catch (e) {
     hideLoading();
-    showToast('error', '❌ Failed', e.message);
+    showToast('error', 'Failed', e.message);
   }
 }
 
@@ -1349,7 +1349,7 @@ function hideRevertPicker() {
 async function doRevertNode(nodeId) {
   if (!confirm(`Revert the most recent change on ${nodeId}?\nThis will push a reverted state back to that node.`)) return;
   hideRevertPicker();
-  showLoading(`Reverting last change on ${nodeId}…`);
+  showLoading(`Reverting last change on ${nodeId}...`);
   try {
     const res = await fetch(`${API}/conflict/revert-node`, {
       method: 'POST',
@@ -1359,18 +1359,18 @@ async function doRevertNode(nodeId) {
     const result = await res.json();
     hideLoading();
     if (!res.ok) throw new Error(result.error);
-    showToast('success', '⏪ Reverted', `Reverted last change on ${nodeId}`);
+    showToast('success', 'Reverted', `Reverted last change on ${nodeId}`);
     loadAdminData();
   } catch (e) {
     hideLoading();
-    showToast('error', '❌ Revert Failed', e.message);
+    showToast('error', 'Revert Failed', e.message);
   }
 }
 
 async function doRevertLocal() {
   if (!confirm('Revert the most recent commit on Node C?\nThis creates a safe revert commit.')) return;
   hideRevertPicker();
-  showLoading('Reverting last commit on Node C…');
+  showLoading('Reverting last commit on Node C...');
   try {
     const res = await fetch(`${API}/conflict/revert`, {
       method: 'POST',
@@ -1379,11 +1379,11 @@ async function doRevertLocal() {
     const result = await res.json();
     hideLoading();
     if (!res.ok) throw new Error(result.error);
-    showToast('success', '⏪ Reverted', `Undid: "${result.revertedCommit.message}"`);
+    showToast('success', 'Reverted', `Undid: "${result.revertedCommit.message}"`);
     loadAdminData();
   } catch (e) {
     hideLoading();
-    showToast('error', '❌ Failed', e.message);
+    showToast('error', 'Failed', e.message);
   }
 }
 
@@ -1430,7 +1430,7 @@ function escHtml(str) {
 // ─── Toast System ────────────────────────────────────────────────
 function showToast(type, title, body) {
   const container = document.getElementById('toastContainer');
-  const icons = { success: '✅', error: '❌', info: 'ℹ️' };
+  const icons = { success: '[OK]', error: '[!]', info: '[i]' };
   const toast = document.createElement('div');
   toast.className = `toast ${type}`;
   toast.innerHTML = `
