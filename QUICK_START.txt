@@ -30,7 +30,6 @@ STEP 4 — Try These Operations on Node A (http://localhost:3000)
 
 STEP 5 — Check Node B (http://localhost:3001)
 
-   → Click "Sync All" or wait 5 seconds
    → You will see "apple" in G-Set, counter = 1, color = red
    → Data synced automatically via multicast!
 

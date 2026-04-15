@@ -51,10 +51,8 @@ socket.on("message", async (msg, rinfo) => {
 
         console.log(`[Multicast] Received state from ${remoteState.nodeId}`);
 
-        // ✅ FIX: Record peer state dynamically
+        // Record peer state for admin panel monitoring (no auto-merge)
         recordPeerState(remoteState.nodeId, remoteState);
-
-        await db.merge(remoteState);
     } catch (e) {
         console.error("Message parse error:", e.message);
     }

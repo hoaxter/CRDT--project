@@ -4,8 +4,8 @@ const path = require('path');
 
 class GitHistory {
     constructor(nodeId) {
-        this.nodeId = nodeId;
-        this.repoPath = path.resolve(__dirname, 'history', nodeId);
+        this.nodeId = nodeId.trim();
+        this.repoPath = path.resolve(__dirname, 'history', this.nodeId);
         if (!fs.existsSync(this.repoPath)) {
             fs.mkdirSync(this.repoPath, { recursive: true });
         }

@@ -132,36 +132,6 @@ async function delMap(key) {
     }
 }
 
-// ─── Force Sync ──────────────────────────────────────────────────
-async function forceSync() {
-    toast('Syncing nodes...', 'ok');
-    const nodes = ['http://localhost:3000', 'http://localhost:3001', 'http://localhost:3002'];
-    const states = [];
-
-    for (const n of nodes) {
-        try {
-            const res = await fetch(n + '/state');
-            if (res.ok) states.push({ url: n, state: await res.json() });
-        } catch (e) { /* skip offline nodes */ }
-    }
-
-    for (const src of states) {
-        for (const dst of states) {
-            if (src.url === dst.url) continue;
-            try {
-                await fetch(dst.url + '/sync', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(src.state)
-                });
-            } catch (e) { /* skip */ }
-        }
-    }
-
-    toast('Sync complete!', 'ok');
-    refreshState();
-}
-
 // ─── Toast ───────────────────────────────────────────────────────
 function toast(msg, type) {
     const el = document.createElement('div');
@@ -175,6 +145,5 @@ function toast(msg, type) {
 function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function escAttr(s) { return s.replace(/'/g, "\\'").replace(/"/g, '\\"'); }
 
-// ─── Auto refresh every 3s ───────────────────────────────────────
+// ─── Initial load ────────────────────────────────────────────────
 refreshState();
-setInterval(refreshState, 3000);
